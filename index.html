@@ -437,7 +437,7 @@ body:has(#chat[style*="display: block"]) #layout{
 @media(max-width:760px){
  body:has(#chat[style*="display: block"]) #profileSidebar #userList .user .owner-crown{
   position:absolute!important;
-  right:calc(50% - 30px)!important;
+  right:12px!important;
   left:auto!important;
   top:43px!important;
   z-index:20!important;
@@ -1734,7 +1734,7 @@ function renderUsers(){
   const currentMyPhoto=(mySavedProfile&&typeof mySavedProfile.photo==="string"&&mySavedProfile.photo)?mySavedProfile.photo:myPhoto;
   if(currentMyPhoto)myPhoto=currentMyPhoto;
   const ownDisplayName=String(myDisplayName||myName||"مهمان").trim()||"مهمان";
-  profiles.push({uid:me.uid,name:myName||ownDisplayName,displayName:ownDisplayName,photo:currentMyPhoto||"",role:myRole||"user",lastSeen:now,self:true});
+  profiles.push({uid:me.uid,name:myName||ownDisplayName,displayName:ownDisplayName,photo:currentMyPhoto||"",countryCode:mySavedProfile?.countryCode||mySavedProfile?.country_code||"",countryName:mySavedProfile?.countryName||mySavedProfile?.country_name||"",role:myRole||"user",lastSeen:now,self:true});
  }
  profiles.push({uid:"CHAT_BOT",name:"هیله",displayName:"هیله",photo:botAvatarPhoto,bot:true,lastSeen:now});
  // همه پروفایل‌های ثبت‌شده نمایش داده می‌شوند؛ کاربران آفلاین هم از فهرست حذف نمی‌شوند.
@@ -1794,7 +1794,9 @@ function renderUsers(){
   status.setAttribute("aria-label",online?"آنلاین":"آفلاین");
   const flag=document.createElement("span");
   flag.className="user-country-flag";
-  flag.textContent=countryFlag(String(u.countryCode||u.country_code||(u.self?(allUsers.find(x=>x.uid===me?.uid)?.countryCode||""):"")||"").toUpperCase());
+  const userCountryCode=String(u.countryCode||u.country_code||"").toUpperCase();
+  flag.textContent=u.bot?"":(userCountryCode?countryFlag(userCountryCode):"");
+  if(!userCountryCode||u.bot)flag.style.display="none";
   flag.title=u.countryName||u.country_name||(u.countryCode||u.country_code?"کشور کاربر: "+(u.countryCode||u.country_code):"کشور هنوز شناسایی نشده؛ با ورود بعدی ثبت می‌شود");
   flag.setAttribute("aria-label",flag.title);
   flag.style.cssText="display:inline-flex;order:2;align-items:center;justify-content:center;min-width:28px;font-size:21px;line-height:1;visibility:visible;opacity:1";
@@ -1805,9 +1807,9 @@ function renderUsers(){
    crown.title=online?"مدیر اصلی آنلاین":"مدیر اصلی آفلاین";
    crown.style.setProperty("display","block","important");
    crown.style.setProperty("position","absolute","important");
-   crown.style.setProperty("right","calc(50% - 30px)","important");
+   crown.style.setProperty("right","12px","important");
    crown.style.setProperty("left","auto","important");
-   crown.style.setProperty("top","43px","important");
+   crown.style.setProperty("top","47px","important");
    crown.style.setProperty("width","15px","important");
    crown.style.setProperty("height","15px","important");
    crown.style.setProperty("line-height","15px","important");
