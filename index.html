@@ -767,6 +767,7 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{right:44px!i
 @media(max-width:600px){html body:has(#chat) #layout #profileSidebar{width:min(92vw,370px)!important}html body:has(#chat) #layout #profileSidebar #userList .user{min-height:64px!important;padding:6px 9px!important}html body:has(#chat) #layout #profileSidebar #userList .user .avatar{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex-basis:44px!important}}
 
 </style>
+<style id="presence-system-notice-style">.presence-system-notice{direction:rtl;unicode-bidi:plaintext;}</style>
 </head>
 <body>
 
@@ -1078,6 +1079,7 @@ async function restoreSavedSession(user){
   openPublic();
   // شنونده کاربران را پس از نمایش کامل اتاق آغاز کن تا اولین رندر پروفایل‌ها مخفی نماند.
   startUsers();
+ announceMyJoin();
   setTimeout(()=>{if(me)openPublic();},900);
   startBotModeration();
   try{
@@ -1398,6 +1400,7 @@ window.enterChat=async function(){
   openPublic();
   // شنونده کاربران را بعد از آشکارشدن اتاق آغاز کن تا رندر اولیه پروفایل‌ها از دست نرود.
   startUsers();
+ announceMyJoin();
   startBotModeration();
   await sendBotMessage("سلام "+myDisplayName+" عزیز! به چت عشق با وفا خوش آمدی ❤️");
   // پس از پیام خوش‌آمدگویی، مقصد چت را روی عمومی تثبیت می‌کنیم.
@@ -1468,14 +1471,45 @@ async function loadInitialProfilePhotos(){
  if(Array.isArray(window.__loveLastMessages))renderMessages(window.__loveLastMessages);
 }
 
+let presenceStates=new Map();
+let presenceInitialized=false;
+let presenceNotices=[];
+function addPresenceNotice(uid,name,action){
+ const label=String(name||"کاربر").trim()||"کاربر";
+ presenceNotices.push({id:"presence-"+uid+"-"+Date.now(),presenceEvent:true,text:action==="join"?"🌹 "+label+" وارد اتاق چت شد":"💔 "+label+" از اتاق چت خارج شد",createdAt:Date.now()});
+ if(presenceNotices.length>40)presenceNotices=presenceNotices.slice(-40);
+ if(Array.isArray(window.__loveLastMessages))renderMessages(window.__loveLastMessages);
+}
+function checkPresenceTransitions(){
+ const now=Date.now();
+ for(const u of allUsers||[]){
+  if(!u.uid||u.uid===me?.uid)continue;
+  const seen=Number(u.lastSeen||0);
+  const online=!!(seen&&now-seen>=0&&now-seen<30000);
+  if(!presenceInitialized){presenceStates.set(u.uid,online);continue;}
+  const previous=presenceStates.get(u.uid);
+  if(previous===undefined){presenceStates.set(u.uid,online);continue;}
+  if(previous!==online){
+   presenceStates.set(u.uid,online);
+   addPresenceNotice(u.uid,u.displayName||u.name||u.username,online?"join":"leave");
+  }
+ }
+}
+function announceMyJoin(){
+ if(!me)return;
+ const key="loveChatPresenceJoin_"+me.uid;
+ try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch(e){}
+ addPresenceNotice(me.uid,myDisplayName||myName,"join");
+}
 function startUsers(){
  if(usersUnsub)usersUnsub();
  if(presenceUiTimer)clearInterval(presenceUiTimer);
- presenceUiTimer=setInterval(()=>{if(me)renderUsers();},1000);
+ presenceUiTimer=setInterval(()=>{if(me){checkPresenceTransitions();renderUsers();}},1000);
  // فهرست را فوراً و پس از آماده‌شدن چیدمان صفحه نمایش بده.
  refreshUserSidebar();
  usersUnsub=onSnapshot(collection(db,"users"),snap=>{
   allUsers=snap.docs.map(d=>({uid:d.id,...d.data()}));
+  if(!presenceInitialized){presenceStates=new Map(allUsers.filter(u=>u.uid!==me?.uid).map(u=>[u.uid,!!(u.lastSeen&&Date.now()-Number(u.lastSeen)<30000)]));presenceInitialized=true;}else{checkPresenceTransitions();}
   if(me&&initialProfilePhotosLoadedForUid!==me.uid){
    initialProfilePhotosLoadedForUid=me.uid;
    loadInitialProfilePhotos();
@@ -2213,6 +2247,8 @@ window.startReply=function(message){
 };
 
 function renderMessages(arr){
+ // اعلان‌های ورود و خروج کاربران را در کنار پیام‌های عمومی نشان بده.
+ const displayMessages=[...(arr||[]),...presenceNotices].sort((a,b)=>{const stamp=x=>typeof x.createdAt==="number"?x.createdAt:(x.createdAt?.toMillis?.()||0);return stamp(a)-stamp(b);});
  // آخرین نسخه عمومی عکس هیله را از پیام‌های عمومی دریافت کن.
  const avatarUpdates=arr.filter(m=>m.botAvatarUpdate===true && typeof m.botAvatar==="string" && m.botAvatar.length>0);
  if(avatarUpdates.length){
@@ -2232,8 +2268,9 @@ function renderMessages(arr){
   empty.append(heading,note);
   box.append(empty);
  }
- arr.forEach(m=>{
+ displayMessages.forEach(m=>{
   if(m.botAvatarUpdate===true)return;
+  if(m.presenceEvent){const notice=document.createElement("div");notice.className="presence-system-notice";notice.textContent=m.text;notice.style.cssText="display:block;width:max-content;max-width:90%;margin:12px auto;padding:7px 15px;border-radius:18px;background:rgba(255,255,255,.72);color:#66516e;text-align:center;font:13px Tahoma,sans-serif;box-shadow:0 1px 5px #0001";box.setAttribute("aria-live","polite");box.append(notice);return;}
   const div=document.createElement("div");
   div.className="msg"+(m.senderUid===me?.uid&&!m.bot?" mine":"");
 
