@@ -1910,7 +1910,7 @@ window.toggleUserBan=async function(){
   alert(banning?"حساب کاربر مسدود شد.":"حساب کاربر آزاد شد.");
  }catch(e){alert("عملیات انجام نشد: "+e.message);}
 };
-window.openMyProfile=function(){if(!me)return;$("profileSidebar").style.display="flex";const headerPhoto=$("headerMyPhoto");if(headerPhoto)headerPhoto.src=myPhoto||$("myPhoto")?.src||"";window.showProfile({uid:me.uid,name:myName,displayName:myDisplayName,photo:myPhoto,role:myRole,lastSeen:Date.now()});};
+window.openMyProfile=function(){if(!me)return;document.body.classList.remove("user-list-open");const side=$("profileSidebar");if(side)side.style.setProperty("display","flex","important");const usersPanel=$("users");if(usersPanel)usersPanel.style.display="none";const headerPhoto=$("headerMyPhoto");if(headerPhoto)headerPhoto.src=myPhoto||$("myPhoto")?.src||"";window.showProfile({uid:me.uid,name:myName,displayName:myDisplayName,photo:myPhoto,role:myRole,lastSeen:Date.now()});};
 
 window.changeGuestName=async function(){
  if(!me?.isAnonymous)return;
@@ -2716,6 +2716,15 @@ window.closeRulesModal=function(){const m=document.getElementById("chatRulesModa
 window.openMainMenu=function(){
  const side=$("profileSidebar");if(!side)return;
  if(document.body.classList.contains("user-list-open")){window.closeSidebar();return;}
+ // اگر پروفایل شخصی باز مانده، قبل از نمایش فهرست آن را ببند.
+ const card=$("profileCard");
+ if(card){card.style.display="none";card.classList.remove("profile-self-modal");}
+ const myPanel=$("myProfilePanel");
+ if(myPanel)myPanel.style.display="none";
+ const botPanel=$("botProfileSlot");
+ if(botPanel)botPanel.style.display="none";
+ const usersPanel=$("users");
+ if(usersPanel)usersPanel.style.display="block";
  document.body.classList.add("user-list-open");
  side.style.setProperty("display","flex","important");
  if(typeof renderUsers==="function")renderUsers();
