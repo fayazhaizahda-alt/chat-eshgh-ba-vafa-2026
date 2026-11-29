@@ -1820,6 +1820,7 @@ function renderUsers(){
   flag.title=u.countryName||u.country_name||(u.countryCode||u.country_code?"کشور کاربر: "+(u.countryCode||u.country_code):"کشور هنوز شناسایی نشده؛ با ورود بعدی ثبت می‌شود");
   flag.setAttribute("aria-label",flag.title);
   flag.style.cssText="display:inline-flex;order:2;align-items:center;justify-content:center;min-width:28px;font-size:21px;line-height:1;visibility:visible;opacity:1";
+  if(u.bot)flag.style.display="none";
   if(isOwner){
    const crown=document.createElement("span");
    crown.className="owner-crown";
