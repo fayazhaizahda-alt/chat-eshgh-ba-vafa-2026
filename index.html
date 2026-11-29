@@ -1134,8 +1134,10 @@ async function activateGuestChat(){
  $("myUid").textContent="حساب مهمان";
  $("myProfilePanel").classList.remove("owner-profile");
  try{
+  const guestCountry=await detectCountry();
   await setDoc(doc(db,"users",me.uid),{
    name:myName,displayName:myDisplayName,photo:myPhoto||"",
+   countryCode:guestCountry.countryCode||"",countryName:guestCountry.countryName||"",
    role:"user",lastSeen:Date.now(),isGuest:true
   },{merge:true});
  }catch(e){console.error("Guest profile save failed:",e);}
@@ -1176,6 +1178,17 @@ async function restoreSavedSession(user){
   myDisplayName=profile.displayName||myName;
   myPhoto=profile.photo||"";
   myRole=user.uid===OWNER_UID?"owner":(profile.role||"user");
+  // اگر کشور قبلاً ذخیره نشده، هنگام ورود مجدد از روی IP شناسایی و در پروفایل ذخیره کن.
+  if(!profile.countryCode){
+   try{
+    const detected=await detectCountry();
+    if(detected.countryCode){
+     profile.countryCode=detected.countryCode;
+     profile.countryName=detected.countryName||"";
+     await setDoc(doc(db,"users",user.uid),{countryCode:detected.countryCode,countryName:detected.countryName||""},{merge:true});
+    }
+   }catch(countryError){console.warn("Country detection failed:",countryError);}
+  }
   // هنگام بازیابی نشست نیز حضور کاربر را فوراً تازه کن تا برای دیگران نمایش داده شود.
   try{await updateDoc(doc(db,"users",user.uid),{lastSeen:Date.now()});}catch(presenceError){console.warn("Presence refresh failed:",presenceError);}
   $("login").style.display="none";
@@ -1782,7 +1795,9 @@ function renderUsers(){
   const flag=document.createElement("span");
   flag.className="user-country-flag";
   flag.textContent=countryFlag(String(u.countryCode||u.country_code||(u.self?(allUsers.find(x=>x.uid===me?.uid)?.countryCode||""):"")||"").toUpperCase());
-  flag.title=u.countryName||u.country_name||"کشور ثبت‌شده کاربر";
+  flag.title=u.countryName||u.country_name||(u.countryCode||u.country_code?"کشور کاربر: "+(u.countryCode||u.country_code):"کشور هنوز شناسایی نشده؛ با ورود بعدی ثبت می‌شود");
+  flag.setAttribute("aria-label",flag.title);
+  flag.style.cssText="display:inline-flex;order:2;align-items:center;justify-content:center;min-width:28px;font-size:21px;line-height:1;visibility:visible;opacity:1";
   if(isOwner){
    const crown=document.createElement("span");
    crown.className="owner-crown";
