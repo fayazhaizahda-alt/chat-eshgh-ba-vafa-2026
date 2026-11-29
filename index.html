@@ -1489,7 +1489,11 @@ function checkPresenceTransitions(){
   const online=!!(seen&&now-seen>=0&&now-seen<30000);
   if(!presenceInitialized){presenceStates.set(u.uid,online);continue;}
   const previous=presenceStates.get(u.uid);
-  if(previous===undefined){presenceStates.set(u.uid,online);continue;}
+  if(previous===undefined){
+   presenceStates.set(u.uid,online);
+   if(online)addPresenceNotice(u.uid,u.displayName||u.name||u.username,"join");
+   continue;
+  }
   if(previous!==online){
    presenceStates.set(u.uid,online);
    addPresenceNotice(u.uid,u.displayName||u.name||u.username,online?"join":"leave");
@@ -2579,6 +2583,7 @@ window.exitChat=async function(){
   try{
    await updateDoc(doc(db,"users",me.uid),{lastSeen:0});
   }catch(e){}
+  try{sessionStorage.removeItem("loveChatPresenceJoin_"+me.uid);}catch(e){}
  }
 
  await signOut(auth);
