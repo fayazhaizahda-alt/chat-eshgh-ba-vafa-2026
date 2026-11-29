@@ -1076,6 +1076,8 @@ let me=null;
 let myRole="user";
 let myName="";let myDisplayName="";
 let myPhoto="";
+let myCountryCode="";let myCountryName="";
+let countryLookupInProgress=false;
 let usersUnsub=null;
 let presenceUiTimer=null;
 let messagesUnsub=null;
@@ -1135,6 +1137,7 @@ async function activateGuestChat(){
  $("myProfilePanel").classList.remove("owner-profile");
  try{
   const guestCountry=await detectCountry();
+  myCountryCode=String(guestCountry.countryCode||"").toUpperCase();myCountryName=guestCountry.countryName||"";
   await setDoc(doc(db,"users",me.uid),{
    name:myName,displayName:myDisplayName,photo:myPhoto||"",
    countryCode:guestCountry.countryCode||"",countryName:guestCountry.countryName||"",
@@ -1177,6 +1180,8 @@ async function restoreSavedSession(user){
   myName=profile.name||"کاربر";
   myDisplayName=profile.displayName||myName;
   myPhoto=profile.photo||"";
+  myCountryCode=String(profile.countryCode||profile.country_code||"").toUpperCase();
+  myCountryName=profile.countryName||profile.country_name||"";
   myRole=user.uid===OWNER_UID?"owner":(profile.role||"user");
   // اگر کشور قبلاً ذخیره نشده، هنگام ورود مجدد از روی IP شناسایی و در پروفایل ذخیره کن.
   if(!profile.countryCode){
@@ -1185,6 +1190,7 @@ async function restoreSavedSession(user){
     if(detected.countryCode){
      profile.countryCode=detected.countryCode;
      profile.countryName=detected.countryName||"";
+     myCountryCode=detected.countryCode;myCountryName=detected.countryName||"";
      await setDoc(doc(db,"users",user.uid),{countryCode:detected.countryCode,countryName:detected.countryName||""},{merge:true});
     }
    }catch(countryError){console.warn("Country detection failed:",countryError);}
@@ -1501,6 +1507,8 @@ window.enterChat=async function(){
   myRole=me.uid===OWNER_UID?"owner":(profileData.role||"user");
   myDisplayName=profileData.displayName||myName;
   const country=await detectCountry();
+  myCountryCode=String(country.countryCode||profileData.countryCode||"").toUpperCase();
+  myCountryName=country.countryName||profileData.countryName||"";
 
   await setDoc(doc(db,"users",me.uid),{
    name:myName,
@@ -1719,7 +1727,19 @@ window.showUserPhotoZoom=function(photo,name){
  document.body.append(overlay);
 };
 
+function ensureMyCountry(){
+ if(!me||myCountryCode||countryLookupInProgress)return;
+ countryLookupInProgress=true;
+ detectCountry().then(async result=>{
+  if(!result.countryCode)return;
+  myCountryCode=String(result.countryCode).toUpperCase();
+  myCountryName=result.countryName||"";
+  try{await setDoc(doc(db,"users",me.uid),{countryCode:myCountryCode,countryName:myCountryName},{merge:true});}catch(e){console.warn("Could not save detected country:",e);}
+  renderUsers();
+ }).catch(e=>console.warn("Country detection failed:",e)).finally(()=>{countryLookupInProgress=false;});
+}
 function renderUsers(){
+ ensureMyCountry();
  const list=$("userList");
  const botSlot=$("botProfileSlot");
  const status=$("userListStatus");
@@ -1734,7 +1754,7 @@ function renderUsers(){
   const currentMyPhoto=(mySavedProfile&&typeof mySavedProfile.photo==="string"&&mySavedProfile.photo)?mySavedProfile.photo:myPhoto;
   if(currentMyPhoto)myPhoto=currentMyPhoto;
   const ownDisplayName=String(myDisplayName||myName||"مهمان").trim()||"مهمان";
-  profiles.push({uid:me.uid,name:myName||ownDisplayName,displayName:ownDisplayName,photo:currentMyPhoto||"",countryCode:mySavedProfile?.countryCode||mySavedProfile?.country_code||"",countryName:mySavedProfile?.countryName||mySavedProfile?.country_name||"",role:myRole||"user",lastSeen:now,self:true});
+  profiles.push({uid:me.uid,name:myName||ownDisplayName,displayName:ownDisplayName,photo:currentMyPhoto||"",countryCode:mySavedProfile?.countryCode||mySavedProfile?.country_code||myCountryCode||"",countryName:mySavedProfile?.countryName||mySavedProfile?.country_name||myCountryName||"",role:myRole||"user",lastSeen:now,self:true});
  }
  profiles.push({uid:"CHAT_BOT",name:"هیله",displayName:"هیله",photo:botAvatarPhoto,bot:true,lastSeen:now});
  // همه پروفایل‌های ثبت‌شده نمایش داده می‌شوند؛ کاربران آفلاین هم از فهرست حذف نمی‌شوند.
@@ -1795,8 +1815,8 @@ function renderUsers(){
   const flag=document.createElement("span");
   flag.className="user-country-flag";
   const userCountryCode=String(u.countryCode||u.country_code||"").toUpperCase();
-  flag.textContent=u.bot?"":(userCountryCode?countryFlag(userCountryCode):"");
-  if(!userCountryCode||u.bot)flag.style.display="none";
+  flag.textContent=u.bot?"":countryFlag(userCountryCode);
+  if(u.bot)flag.style.display="none";
   flag.title=u.countryName||u.country_name||(u.countryCode||u.country_code?"کشور کاربر: "+(u.countryCode||u.country_code):"کشور هنوز شناسایی نشده؛ با ورود بعدی ثبت می‌شود");
   flag.setAttribute("aria-label",flag.title);
   flag.style.cssText="display:inline-flex;order:2;align-items:center;justify-content:center;min-width:28px;font-size:21px;line-height:1;visibility:visible;opacity:1";
@@ -1805,22 +1825,9 @@ function renderUsers(){
    crown.className="owner-crown";
    crown.textContent="👑";
    crown.title=online?"مدیر اصلی آنلاین":"مدیر اصلی آفلاین";
-   crown.style.setProperty("display","block","important");
-   crown.style.setProperty("position","absolute","important");
-   crown.style.setProperty("right","34px","important");
-   crown.style.setProperty("left","auto","important");
-   crown.style.setProperty("top","76px","important");
-   crown.style.setProperty("width","20px","important");
-   crown.style.setProperty("height","20px","important");
-   crown.style.setProperty("line-height","20px","important");
-   crown.style.setProperty("font-size","17px","important");
-   crown.style.setProperty("font-weight","bold","important");
-   crown.style.setProperty("text-align","center","important");
-   crown.style.setProperty("z-index","20","important");
-   crown.style.setProperty("color",online?"#FFD700":"#111111","important");
-   btn.style.setProperty("position","relative","important");
-   btn.style.setProperty("overflow","visible","important");
-   btn.append(img,info,loginName,flag,status,crown);
+   // تاج یک آیتم عادی کنار عکس مدیر است؛ هرگز روی کارت بعدی یا عکس هیله نمی‌افتد.
+   crown.style.cssText="display:inline-flex!important;position:static!important;order:0!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:22px!important;height:22px!important;line-height:22px!important;font-size:19px!important;margin:0 2px!important;z-index:2!important;color:"+(online?"#FFD700":"#111111")+"!important;pointer-events:none!important";
+   btn.append(img,crown,info,loginName,flag,status);
   }else{
    btn.append(img,info,loginName,flag,status);
   }
