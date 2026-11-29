@@ -1033,6 +1033,7 @@ async function activateGuestChat(){
  openPublic();
  // شنونده کاربران را پس از نمایش کامل اتاق آغاز کن تا اولین رندر پروفایل‌ها مخفی نماند.
  startUsers();
+ announceMyJoin();
  if(heartbeat)clearInterval(heartbeat);
  heartbeat=setInterval(async()=>{if(me)try{await updateDoc(doc(db,"users",me.uid),{lastSeen:Date.now()});}catch(e){}},20000);
  startBotModeration();
