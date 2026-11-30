@@ -616,7 +616,7 @@ body:has(#chat[style*="display: block"]) #layout{
 #messages:before,#messages:after{content:none!important;display:none!important}
 
 
-#publicWelcomeBanner{display:none!important}#publicWelcomeBanner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px auto;padding:24px 16px;border-radius:20px;background:linear-gradient(145deg,rgba(63,12,103,.96),rgba(126,32,146,.94));border:2px solid #e7b7ff;color:#fff;text-align:center;box-shadow:0 5px 22px #17002788;line-height:2}#publicWelcomeBanner strong{font-size:clamp(25px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 9px #f09cff}#publicWelcomeBanner span{font-size:clamp(17px,4.5vw,22px);font-weight:700;color:#fff}
+#publicWelcomeBanner{display:none!important}#publicWelcomeBanner{display:none!important}/*flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px auto;padding:24px 16px;border-radius:20px;background:linear-gradient(145deg,rgba(63,12,103,.96),rgba(126,32,146,.94));border:2px solid #e7b7ff;color:#fff;text-align:center;box-shadow:0 5px 22px #17002788;line-height:2}#publicWelcomeBanner strong{font-size:clamp(25px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 9px #f09cff}#publicWelcomeBanner span{font-size:clamp(17px,4.5vw,22px);font-weight:700;color:#fff}
 </style>
 
 <style id="profile-sidebar-first-load-fix">
@@ -938,12 +938,7 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
 <div class="panel" id="chatPanel">
 
 <h3 id="roomTitle">💬 گفت‌وگوی عمومی</h3>
-<div id="publicWelcomeBanner" role="status">
- <strong>💬 به چت عشق با وفا خوش آمدید ❤️</strong>
- <span>سلام دوست عزیز! 🌹</span>
- <span>برای گفتگو با همه دوستان، پیام سلام خود را در کادر پایین بنویسید و «ارسال» را بزنید.</span>
- <span>با دوستان تازه آشنا شوید و گفتگو را آغاز کنید. 💕</span>
-</div>
+
 <div id="messages" style="display:none"></div>
 
 <div id="chatEmojiPanel" style="display:none;flex-wrap:wrap;gap:5px;padding:6px">
@@ -2414,7 +2409,7 @@ function renderMessages(arr){
   return;
  }
  box.style.setProperty("display","flex","important");
- displayMessages.forEach(m=>{
+ visibleMessages.forEach(m=>{
   if(m.botAvatarUpdate===true)return;
   if(m.presenceEvent){const notice=document.createElement("div");notice.className="presence-system-notice";notice.textContent=m.text;notice.style.cssText="display:block;width:max-content;max-width:90%;margin:12px auto;padding:7px 15px;border-radius:18px;background:rgba(255,255,255,.72);color:#66516e;text-align:center;font:13px Tahoma,sans-serif;box-shadow:0 1px 5px #0001";box.setAttribute("aria-live","polite");box.append(notice);return;}
   const div=document.createElement("div");
