@@ -1135,24 +1135,27 @@ async function activateGuestChat(){
  $("myPhoto").src=myPhoto||"";
  $("myUid").textContent="حساب مهمان";
  $("myProfilePanel").classList.remove("owner-profile");
- try{
-  const guestCountry=await detectCountry();
-  myCountryCode=String(guestCountry.countryCode||"").toUpperCase();myCountryName=guestCountry.countryName||"";
-  await setDoc(doc(db,"users",me.uid),{
-   name:myName,displayName:myDisplayName,photo:myPhoto||"",
-   countryCode:guestCountry.countryCode||"",countryName:guestCountry.countryName||"",
-   role:"user",lastSeen:Date.now(),isGuest:true
-  },{merge:true});
- }catch(e){console.error("Guest profile save failed:",e);}
+ // اتاق عمومی را فوراً باز کن؛ تشخیص کشور و ذخیره پروفایل در پس‌زمینه انجام می‌شود.
  applySavedChatBackground();
  renderAdminPanel();
  openPublic();
- // شنونده کاربران را پس از نمایش کامل اتاق آغاز کن تا اولین رندر پروفایل‌ها مخفی نماند.
  startUsers();
  announceMyJoin();
  if(heartbeat)clearInterval(heartbeat);
  heartbeat=setInterval(async()=>{if(me)try{await updateDoc(doc(db,"users",me.uid),{lastSeen:Date.now()});}catch(e){}},20000);
  startBotModeration();
+ (async()=>{
+  try{
+   const guestCountry=await detectCountry();
+   myCountryCode=String(guestCountry.countryCode||"").toUpperCase();myCountryName=guestCountry.countryName||"";
+   await setDoc(doc(db,"users",me.uid),{
+    name:myName,displayName:myDisplayName,photo:myPhoto||"",
+    countryCode:guestCountry.countryCode||"",countryName:guestCountry.countryName||"",
+    role:"user",lastSeen:Date.now(),isGuest:true
+   },{merge:true});
+   renderUsers();
+  }catch(e){console.error("Guest profile save failed:",e);}
+ })();
 }
 
 window.confirmGuestName=async function(){
@@ -1176,27 +1179,14 @@ async function restoreSavedSession(user){
    return;
   }
   me=user;
-  await loadBotReplies();
+  loadBotReplies().catch(e=>console.warn("Bot replies load failed:",e));
   myName=profile.name||"کاربر";
   myDisplayName=profile.displayName||myName;
   myPhoto=profile.photo||"";
   myCountryCode=String(profile.countryCode||profile.country_code||"").toUpperCase();
   myCountryName=profile.countryName||profile.country_name||"";
   myRole=user.uid===OWNER_UID?"owner":(profile.role||"user");
-  // اگر کشور قبلاً ذخیره نشده، هنگام ورود مجدد از روی IP شناسایی و در پروفایل ذخیره کن.
-  if(!profile.countryCode){
-   try{
-    const detected=await detectCountry();
-    if(detected.countryCode){
-     profile.countryCode=detected.countryCode;
-     profile.countryName=detected.countryName||"";
-     myCountryCode=detected.countryCode;myCountryName=detected.countryName||"";
-     await setDoc(doc(db,"users",user.uid),{countryCode:detected.countryCode,countryName:detected.countryName||""},{merge:true});
-    }
-   }catch(countryError){console.warn("Country detection failed:",countryError);}
-  }
-  // هنگام بازیابی نشست نیز حضور کاربر را فوراً تازه کن تا برای دیگران نمایش داده شود.
-  try{await updateDoc(doc(db,"users",user.uid),{lastSeen:Date.now()});}catch(presenceError){console.warn("Presence refresh failed:",presenceError);}
+  // کشور و تازه‌سازی حضور بعد از بازشدن اتاق در پس‌زمینه انجام می‌شوند.
   $("login").style.display="none";
   $("chat").style.display="block";
   $("poetryQuickSections").style.display="none";
@@ -1212,6 +1202,21 @@ async function restoreSavedSession(user){
   startUsers();
  announceMyJoin();
   startBotModeration();
+  (async()=>{
+   if(!profile.countryCode){
+    try{
+     const detected=await detectCountry();
+     if(detected.countryCode){
+      profile.countryCode=detected.countryCode;
+      profile.countryName=detected.countryName||"";
+      myCountryCode=detected.countryCode;myCountryName=detected.countryName||"";
+      await setDoc(doc(db,"users",user.uid),{countryCode:detected.countryCode,countryName:detected.countryName||""},{merge:true});
+      renderUsers();
+     }
+    }catch(countryError){console.warn("Country detection failed:",countryError);}
+   }
+   try{await updateDoc(doc(db,"users",user.uid),{lastSeen:Date.now()});}catch(presenceError){console.warn("Presence refresh failed:",presenceError);}
+  })();
   // پیام خوش‌آمدگویی در پس‌زمینه ارسال می‌شود و ورود را متوقف نمی‌کند.
   try{
    const welcomeKey="loveChatWelcome_"+user.uid;
