@@ -65,7 +65,7 @@ main{width:100%;max-width:1600px;margin:0 auto;padding:10px}
 .msg.mine .message-body{background:#ead8ff}
 .message-content>img{max-width:100%}
 @media(max-width:760px){.message-avatar{width:36px;height:36px;flex-basis:36px}.message-content{max-width:84%}.message-body{font-size:14px;padding:9px 12px}.message-sender-link{font-size:11px}}
-.empty-public-chat{margin:auto;text-align:center;padding:22px 14px;color:#f0dcff;font-size:14px;line-height:2;opacity:.9}.empty-public-chat strong{display:block;font-size:18px;color:#fff;margin-bottom:5px}
+.empty-public-chat{width:100%;min-height:100%;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 18px;color:#fff;font-size:19px;font-weight:600;line-height:2.2;opacity:1;text-shadow:0 2px 8px #3b075e}.empty-public-chat strong{display:block;font-size:clamp(25px,6vw,34px);font-weight:900;color:#fff;margin-bottom:20px;line-height:1.8;text-shadow:0 3px 12px #9b167d}.empty-public-chat span{font-size:clamp(17px,4.4vw,22px);font-weight:700;line-height:2.3}
 #sendArea{display:flex;align-items:center;gap:9px;flex:0 0 auto;width:100%;min-width:0;margin-top:10px;padding:9px;border-radius:32px;background:#f8f3ff;border:2px solid #d9b5f6}
 #sendArea textarea{flex:1 1 auto;min-width:0;width:auto;min-height:56px;max-height:130px;margin:0;padding:14px 16px;border:0;border-radius:26px;background:white;color:#28133e;font:15px Tahoma;resize:none;text-align:right}
 #sendArea button{flex:0 0 auto;min-width:60px;min-height:48px;padding:10px 13px;border:0;border-radius:28px;background:linear-gradient(135deg,#8e2bd2,#5913a2);color:white;font-size:14px}
@@ -2400,9 +2400,14 @@ function renderMessages(arr){
  window.__loveLastMessages=arr;
  const box=$("messages");
  box.innerHTML="";
- if(!arr.length){
-  // وقتی هیچ پیام واقعی وجود ندارد، کل ناحیه خالی پیام‌ها و پس‌زمینه‌اش حذف شود.
-  box.style.setProperty("display","none","important");
+ const visibleMessages=(arr||[]).filter(m=>m.botAvatarUpdate!==true);
+ if(!visibleMessages.length){
+  // صفحه آغازین اتاق عمومی: خوش‌آمدگویی بزرگ و راهنمای ورود به گفتگو.
+  box.style.setProperty("display","flex","important");
+  const welcome=document.createElement("div");
+  welcome.className="empty-public-chat";
+  welcome.innerHTML='<strong>💬 به چت عشق با وفا خوش آمدید ❤️</strong><span>سلام دوست عزیز! 🌹<br>برای ورود به صفحه گفت‌وگوی عمومی، همین‌جا پیام سلام خود را بنویسید و دکمه «ارسال» را بزنید.<br>با دوستان‌تان آشنا شوید، گفتگو کنید و لحظه‌های خوش بسازید. 💕</span>';
+  box.append(welcome);
   return;
  }
  box.style.setProperty("display","flex","important");
