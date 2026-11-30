@@ -1318,18 +1318,22 @@ async function restoreSavedSession(user){
  announceMyJoin();
   startBotModeration();
   (async()=>{
-   if(!profile.countryCode){
-    try{
-     const detected=await detectCountry();
-     if(detected.countryCode){
-      profile.countryCode=detected.countryCode;
-      profile.countryName=detected.countryName||"";
-      myCountryCode=detected.countryCode;myCountryName=detected.countryName||"";
-      await setDoc(doc(db,"users",user.uid),{countryCode:detected.countryCode,countryName:detected.countryName||""},{merge:true});
-      renderUsers();
-     }
-    }catch(countryError){console.warn("Country detection failed:",countryError);}
-   }
+   // کشور را در هر ورود دوباره از IP فعلی بررسی کن تا پرچم قدیمی باقی نماند.
+   try{
+    const detected=await detectCountry();
+    if(detected.countryCode && me?.uid===user.uid){
+     profile.countryCode=detected.countryCode;
+     profile.countryName=detected.countryName||"";
+     myCountryCode=detected.countryCode;
+     myCountryName=detected.countryName||"";
+     await setDoc(doc(db,"users",user.uid),{
+      countryCode:detected.countryCode,
+      countryName:detected.countryName||"",
+      countryCheckedAt:Date.now()
+     },{merge:true});
+     renderUsers();
+    }
+   }catch(countryError){console.warn("Country detection failed:",countryError);}
    try{await updateDoc(doc(db,"users",user.uid),{lastSeen:Date.now()});}catch(presenceError){console.warn("Presence refresh failed:",presenceError);}
   })();
   // پیام خوش‌آمدگویی در پس‌زمینه ارسال می‌شود و ورود را متوقف نمی‌کند.
@@ -1936,14 +1940,21 @@ function renderUsers(){
   status.style.cssText="display:block;order:3;font-size:10px;font-weight:bold;white-space:nowrap;color:"+(online?"#16884c":"#888");
   status.textContent=online?"● آنلاین":"● آفلاین";
   status.setAttribute("aria-label",online?"آنلاین":"آفلاین");
-  const flag=document.createElement("span");
+  // پرچم تصویری کشور: نمایش پرچم‌ها در برخی فونت‌های اندروید با ایموجی درست نیست.
+  const flag=document.createElement("img");
   flag.className="user-country-flag";
-  const userCountryCode=String(u.countryCode||u.country_code||"").toUpperCase();
-  flag.textContent=u.bot?"":countryFlag(userCountryCode);
-  if(u.bot)flag.style.display="none";
-  flag.title=u.countryName||u.country_name||(u.countryCode||u.country_code?"کشور کاربر: "+(u.countryCode||u.country_code):"کشور هنوز شناسایی نشده؛ با ورود بعدی ثبت می‌شود");
+  const userCountryCode=String(u.countryCode||u.country_code||"").trim().toUpperCase();
+  const userCountryName=String(u.countryName||u.country_name||"").trim();
+  flag.alt=userCountryCode?"پرچم "+(userCountryName||userCountryCode):"کشور شناسایی نشده";
+  flag.title=userCountryName?("کشور ورود تقریبی: "+userCountryName+" ("+userCountryCode+")"):(userCountryCode?"کشور ورود تقریبی: "+userCountryCode:"کشور هنوز شناسایی نشده");
   flag.setAttribute("aria-label",flag.title);
-  flag.style.cssText="display:inline-flex;order:2;align-items:center;justify-content:center;min-width:28px;font-size:21px;line-height:1;visibility:visible;opacity:1";
+  flag.style.cssText="display:inline-flex;order:2;align-items:center;justify-content:center;width:28px;height:19px;min-width:28px;object-fit:cover;border-radius:3px;box-shadow:0 1px 3px #0003;line-height:1;visibility:visible;opacity:1";
+  if(userCountryCode && /^[A-Z]{2}$/.test(userCountryCode)){
+   flag.src="https://flagcdn.com/w40/"+userCountryCode.toLowerCase()+".png";
+   flag.onerror=()=>{flag.onerror=null;flag.replaceWith(Object.assign(document.createElement("span"),{className:"user-country-flag",textContent:countryFlag(userCountryCode),title:flag.title}));};
+  }else{
+   flag.replaceWith(Object.assign(document.createElement("span"),{className:"user-country-flag",textContent:"🌐",title:flag.title}));
+  }
   if(u.bot)flag.style.display="none";
   if(isOwner){
    const crown=document.createElement("span");
