@@ -1258,7 +1258,7 @@ async function activateGuestChat(){
  $("login").style.display="none";
  $("chat").style.display="block";
  $("poetryQuickSections").style.display="none";
- // همیشه نام خود مهمان را بالای پروفایل و در فهرست کاربران نشان بده.
+ // ورود مهمان بدون ثبت‌نام: یک شناسه ناشناس می‌گیرد و پروفایل عمومی می‌سازد.
  myName=String(myName||myDisplayName||"مهمان").trim();
  myDisplayName=String(myDisplayName||myName||"مهمان").trim();
  $("welcome").textContent="خوش آمدی "+myDisplayName+" عزیز ❤️";
@@ -1266,29 +1266,46 @@ async function activateGuestChat(){
  $("myPhoto").src=myPhoto||"";
  $("myUid").textContent="حساب مهمان";
  $("myProfilePanel").classList.remove("owner-profile");
- // اتاق عمومی را فوراً باز کن؛ تشخیص کشور و ذخیره پروفایل در پس‌زمینه انجام می‌شود.
  applySavedChatBackground();
  renderAdminPanel();
  openPublic();
- startUsers();
  announceMyJoin();
  if(heartbeat)clearInterval(heartbeat);
  heartbeat=setInterval(async()=>{if(me)try{await updateDoc(doc(db,"users",me.uid),{lastSeen:Date.now()});}catch(e){}},20000);
  startBotModeration();
+ // ابتدا سند مهمان را ذخیره کن، سپس شنونده فهرست زنده را آغاز کن.
+ try{
+  await setDoc(doc(db,"users",me.uid),{
+   name:myName,displayName:myDisplayName,photo:myPhoto||"",
+   countryCode:myCountryCode||"",countryName:myCountryName||"",
+   role:"user",lastSeen:Date.now(),isGuest:true,registered:false
+  },{merge:true});
+  startUsers();
+  const status=$("userListStatus");
+  if(status){status.textContent="";status.style.display="none";}
+ }catch(profileError){
+  console.error("Guest profile save failed:",profileError);
+  startUsers();
+  const status=$("userListStatus");
+  if(status){
+   status.textContent="ورود مهمان انجام شد، اما پروفایل عمومی ذخیره نشد. دسترسی ایجاد سند برای کاربران ناشناس را در قوانین Firestore بررسی کنید.";
+   status.style.display="block";
+  }
+ }
+ // تشخیص کشور در پس‌زمینه انجام می‌شود.
  (async()=>{
   try{
    const guestCountry=await detectCountry();
-   myCountryCode=String(guestCountry.countryCode||"").toUpperCase();myCountryName=guestCountry.countryName||"";
+   if(!me?.isAnonymous)return;
+   myCountryCode=String(guestCountry.countryCode||"").toUpperCase();
+   myCountryName=guestCountry.countryName||"";
    await setDoc(doc(db,"users",me.uid),{
-    name:myName,displayName:myDisplayName,photo:myPhoto||"",
-    countryCode:guestCountry.countryCode||"",countryName:guestCountry.countryName||"",
-    role:"user",lastSeen:Date.now(),isGuest:true
+    countryCode:myCountryCode,countryName:myCountryName,countryCheckedAt:Date.now()
    },{merge:true});
    renderUsers();
-  }catch(e){console.error("Guest profile save failed:",e);}
+  }catch(countryError){console.warn("Guest country detection failed:",countryError);}
  })();
 }
-
 window.confirmGuestName=async function(){
  if(!me?.isAnonymous)return;
  const name=$("guestNameInput").value.trim();
