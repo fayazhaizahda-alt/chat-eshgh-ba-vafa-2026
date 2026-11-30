@@ -2307,8 +2307,9 @@ function stopMessages(){
 }
 
 window.openPublic=function(){
- // ابتدا صفحه چت را آشکار کن تا قواعد چیدمان موبایل فعال شوند.
+ // اتاق را تا رسیدن اولین تصویر واقعی پیام‌ها پنهان نگه دار؛ صفحه خالی به کاربر نشان داده نشود.
  $("chat").style.display="block";
+ $("chat").style.visibility="hidden";
  $("login").style.display="none";
 
  const sidebar=$("profileSidebar");
@@ -2344,9 +2345,12 @@ function listenMessages(){
    const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
    arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
    renderMessages(arr.slice(-100));
+   // فقط وقتی پیام‌های واقعی از Firebase رسیدند، اتاق را یک‌باره نمایش بده.
+   $("chat").style.visibility="visible";
   },e=>{
    if(thisListener!==messageListenerVersion)return;
    $("messages").textContent="خطا در دریافت پیام‌ها: "+e.message;
+   $("chat").style.visibility="visible";
   });
 }
 async function openMessageSenderProfile(message){ const uid=message.senderUid||"";
