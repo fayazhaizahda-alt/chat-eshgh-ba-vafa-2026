@@ -879,6 +879,117 @@ html body:has(#chat) #layout #profileSidebar #userList .user-presence-status{
 html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
  right:44px!important;top:42px!important;
 }
+
+/* اصلاح نهایی موبایل: حذف ستون خالی کنار چت و دسترسی به کاربران از منوی بالای صفحه */
+@media(max-width:760px){
+ body:has(#chat[style*="display: block"]) #layout{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  grid-template-areas:"chat"!important;
+  gap:0!important;
+  width:100%!important;
+  max-width:100%!important;
+ }
+ body:has(#chat[style*="display: block"]) #chatPanel{
+  grid-area:chat!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:4px 0!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar{
+  position:fixed!important;
+  display:none!important;
+  top:82px!important;
+  right:6px!important;
+  bottom:8px!important;
+  left:auto!important;
+  width:min(250px,78vw)!important;
+  height:auto!important;
+  max-height:calc(100dvh - 94px)!important;
+  z-index:99999!important;
+  overflow-y:auto!important;
+  padding:8px!important;
+  border:1px solid #e7a6d0!important;
+  border-radius:16px!important;
+  background:linear-gradient(160deg,#fff0fa,#f8d8ee)!important;
+  box-shadow:0 8px 28px #4b153b55!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar[style*="display: flex"]{
+  display:flex!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar #users{
+  display:block!important;
+  width:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  padding:7px!important;
+  background:rgba(255,255,255,.72)!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar #userList{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:5px!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar #userList .user{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-height:48px!important;
+  height:auto!important;
+  padding:5px 7px!important;
+  gap:7px!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.88)!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar #userList .user-profile-name{
+  position:static!important;
+  display:block!important;
+  flex:1!important;
+  order:1!important;
+  color:#35132d!important;
+  font-size:12px!important;
+  text-align:right!important;
+  white-space:normal!important;
+ }
+ body:has(#chat[style*="display: block"]) #profileSidebar #userList .avatar{
+  position:static!important;
+  display:block!important;
+  order:0!important;
+  width:36px!important;
+  height:36px!important;
+  flex:0 0 36px!important;
+  transform:none!important;
+ }
+ body:has(#chat[style*="display: block"]) #messages{
+  width:100%!important;
+  gap:3px!important;
+  padding:6px!important;
+ }
+ body:has(#chat[style*="display: block"]) #messages .msg{
+  margin:0!important;
+  padding:0!important;
+  gap:5px!important;
+ }
+ body:has(#chat[style*="display: block"]) #messages .message-content{
+  gap:1px!important;
+ }
+ body:has(#chat[style*="display: block"]) #messages .message-body{
+  margin:0!important;
+  padding:7px 10px!important;
+  line-height:1.65!important;
+ }
+ body:has(#chat[style*="display: block"]) #messages .message-reply-button{
+  padding:0 4px!important;
+  margin:0!important;
+  line-height:1.2!important;
+ }
+}
 </style>
 </head>
 <body>
