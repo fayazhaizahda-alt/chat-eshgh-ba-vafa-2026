@@ -2357,6 +2357,23 @@ function listenMessages(){
    $("chat").style.visibility="visible";
    console.error("Public messages listener failed:",e);
   });
+  // خواندن مستقیم یک‌باره از سرور، مستقل از شنونده زنده؛ اگر snapshot در موبایل تأخیر کرد
+  // پیام‌های قبلی باز هم بارگذاری می‌شوند. پاسخ قدیمی هرگز جایگزین شنونده جدید نمی‌شود.
+  getDocs(q).then(snap=>{
+   if(thisListener!==messageListenerVersion)return;
+   const arr=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
+   arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
+   renderMessages(arr.slice(-100));
+   $("chat").style.visibility="visible";
+  }).catch(e=>{
+   if(thisListener!==messageListenerVersion)return;
+   console.error("Initial public messages read failed:",e);
+   const box=$("messages");
+   if(box && !box.children.length){
+    box.textContent="پیام‌ها بارگذاری نشدند: "+(e.code||e.message||e);
+    box.style.display="flex";
+   }
+  });
 }
 async function openMessageSenderProfile(message){ const uid=message.senderUid||"";
  const senderName=String(message.senderName||"").replace(/^@+/,"").trim();
