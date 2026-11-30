@@ -2341,21 +2341,21 @@ window.openPublic=function(){
 function listenMessages(){
   stopMessages();
   const thisListener=messageListenerVersion;
-  // محتوای اتاق را با متن موقت خالی نکن؛ اولین snapshot پیام‌های قبلی را می‌آورد.
+  // حافظه موقت خالی نباید اتاق را پنهان کند؛ پیام‌ها با رسیدن snapshot تازه می‌شوند.
   const q=query(collection(db,"messages"),where("type","==","public"));
   messagesUnsub=onSnapshot(q,snap=>{
    if(thisListener!==messageListenerVersion)return;
-   const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
+   const arr=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
    arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
-   // اولین snapshot خالی از حافظه موقت را به‌عنوان اتاق خالی نمایش نده؛ منتظر پاسخ سرور بمان.
-   if(snap.metadata?.fromCache && arr.length===0)return;
    renderMessages(arr.slice(-100));
-   // اتاق فقط پس از دریافت وضعیت واقعی از سرور (یا پیام‌های کش‌شده) آشکار شود.
    $("chat").style.visibility="visible";
   },e=>{
    if(thisListener!==messageListenerVersion)return;
-   $("messages").textContent="خطا در دریافت پیام‌ها: "+e.message;
+   const box=$("messages");
+   box.textContent="خطا در دریافت پیام‌ها از فایربیس: "+(e.code||e.message||e);
+   box.style.display="flex";
    $("chat").style.visibility="visible";
+   console.error("Public messages listener failed:",e);
   });
 }
 async function openMessageSenderProfile(message){ const uid=message.senderUid||"";
