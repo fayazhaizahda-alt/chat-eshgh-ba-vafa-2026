@@ -905,10 +905,12 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
 <p id="error" class="small"></p>
 </div>
 
-<div id="guestNameModal" style="display:flex;position:fixed;inset:0;z-index:100010;background:#090018ed;align-items:center;justify-content:center;padding:18px">
- <div style="width:100%;max-width:420px;padding:22px;border:2px solid #bb73ff;border-radius:22px;background:linear-gradient(145deg,#351364,#1c103b);color:#fff;text-align:center">
-  <h3 style="margin:0 0 10px">🌹 به چت عشق با وفا خوش آمدی</h3>
-  <p style="font-size:13px;line-height:1.8">برای ورود به گفت‌وگوی عمومی، نام دلخواهت را انتخاب کن.</p>
+<div id="guestNameModal" style="display:flex;position:fixed;inset:0;z-index:100010;background:radial-gradient(circle at top,#512080 0%,#190b30 62%,#090018 100%);align-items:center;justify-content:center;padding:18px">
+ <div style="width:100%;max-width:420px;padding:28px 22px;border:2px solid #e6b5ff;border-radius:26px;background:linear-gradient(145deg,rgba(72,25,112,.98),rgba(24,10,48,.99));color:#fff;text-align:center;box-shadow:0 12px 45px #0009,0 0 25px #c66bff55">
+  <div aria-hidden="true" style="font-size:42px;line-height:1.3;margin-bottom:8px">🌹 💜 🌹</div>
+  <h3 style="margin:0 0 14px;font-size:clamp(25px,7vw,32px);font-weight:900;line-height:1.7;text-shadow:0 3px 14px #e18aff">به چت عشق با وفا خوش آمدی</h3>
+  <p style="font-size:16px;line-height:2;margin:0 0 8px;font-weight:700">سلام دوست عزیز! خوشحالیم که به جمع ما پیوستی ❤️</p>
+  <p style="font-size:14px;line-height:2;margin:0 0 18px;color:#f0dcff">برای آشنایی با دوستان و گفتگو در اتاق عمومی، یک نام دلخواه بنویس و دکمه ورود را بزن.</p>
   <input id="guestNameInput" maxlength="25" autocomplete="nickname" placeholder="نام دلخواه شما" style="width:100%;padding:14px;border:1px solid #bb73ff;border-radius:12px;background:#fff;color:#24133d;font:16px Tahoma;text-align:center">
   <p id="guestNameError" style="min-height:20px;color:#ffd0e5;font-size:12px"></p>
   <button type="button" onclick="confirmGuestName()" style="width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(100deg,#922bd5,#5510a4);color:white;font-weight:bold">ورود به صفحه چت ❤️</button>
