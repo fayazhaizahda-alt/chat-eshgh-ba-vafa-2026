@@ -616,7 +616,7 @@ body:has(#chat[style*="display: block"]) #layout{
 #messages:before,#messages:after{content:none!important;display:none!important}
 
 
-#publicWelcomeBanner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px auto;padding:24px 16px;border-radius:20px;background:linear-gradient(145deg,rgba(63,12,103,.96),rgba(126,32,146,.94));border:2px solid #e7b7ff;color:#fff;text-align:center;box-shadow:0 5px 22px #17002788;line-height:2}#publicWelcomeBanner strong{font-size:clamp(25px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 9px #f09cff}#publicWelcomeBanner span{font-size:clamp(17px,4.5vw,22px);font-weight:700;color:#fff}
+#publicWelcomeBanner{display:none!important}#publicWelcomeBanner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px auto;padding:24px 16px;border-radius:20px;background:linear-gradient(145deg,rgba(63,12,103,.96),rgba(126,32,146,.94));border:2px solid #e7b7ff;color:#fff;text-align:center;box-shadow:0 5px 22px #17002788;line-height:2}#publicWelcomeBanner strong{font-size:clamp(25px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 9px #f09cff}#publicWelcomeBanner span{font-size:clamp(17px,4.5vw,22px);font-weight:700;color:#fff}
 </style>
 
 <style id="profile-sidebar-first-load-fix">
@@ -2409,12 +2409,8 @@ function renderMessages(arr){
  box.innerHTML="";
  const visibleMessages=(arr||[]).filter(m=>m.botAvatarUpdate!==true);
  if(!visibleMessages.length){
-  // صفحه آغازین اتاق عمومی: خوش‌آمدگویی بزرگ و راهنمای ورود به گفتگو.
+  // خوش‌آمدگویی تمام‌صفحه حذف شد؛ پیام هیله در صورت ارسال، مثل پیام عادی نمایش داده می‌شود.
   box.style.setProperty("display","flex","important");
-  const welcome=document.createElement("div");
-  welcome.className="empty-public-chat";
-  welcome.innerHTML='<strong>💬 به چت عشق با وفا خوش آمدید ❤️</strong><span>سلام دوست عزیز! 🌹<br>برای ورود به صفحه گفت‌وگوی عمومی، همین‌جا پیام سلام خود را بنویسید و دکمه «ارسال» را بزنید.<br>با دوستان‌تان آشنا شوید، گفتگو کنید و لحظه‌های خوش بسازید. 💕</span>';
-  box.append(welcome);
   return;
  }
  box.style.setProperty("display","flex","important");
