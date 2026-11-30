@@ -2546,6 +2546,16 @@ window.sendMessage=async function(){
   // شناسه یکتا برای جلوگیری از برخورد شناسه پیام در مرورگرهای موبایل
   const messageId=(globalThis.crypto&&typeof globalThis.crypto.randomUUID==="function")?globalThis.crypto.randomUUID():doc(collection(db,"messages")).id;
   await setDoc(doc(db,"messages",messageId),data);
+  // بازگرداندن تازه‌سازی مستقیم پس از ارسال؛ این بخش در بهینه‌سازی سرعت حذف شده بود.
+  try{
+   const refreshQuery=query(collection(db,"messages"),where("type","==","public"));
+   const refreshSnap=await getDocs(refreshQuery);
+   const refreshed=refreshSnap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
+   refreshed.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
+   renderMessages(refreshed.slice(-100));
+  }catch(refreshError){
+   console.warn("Immediate public chat refresh failed; live listener remains active:",refreshError);
+  }
   input.value="";
   window.cancelReply();
   // پاسخ‌های سفارشی مالک و پاسخ پیش‌فرض سلام
