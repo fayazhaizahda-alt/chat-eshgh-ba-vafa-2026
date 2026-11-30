@@ -2346,6 +2346,8 @@ function listenMessages(){
   messagesUnsub=onSnapshot(q,snap=>{
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
+   // کش خالی گوشی را با اتاق خالی اشتباه نگیر؛ منتظر snapshot واقعی سرور بمان.
+   if(snap.metadata?.fromCache && arr.length===0)return;
    arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
    try{
     renderMessages(arr.slice(-100));
@@ -2372,6 +2374,8 @@ function listenMessages(){
   getDocs(q).then(snap=>{
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
+   // خواندن اولیه از کش خالی نباید پیام‌های نمایش‌داده‌شده را پاک کند.
+   if(snap.metadata?.fromCache && arr.length===0)return;
    arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
    try{
     renderMessages(arr.slice(-100));
