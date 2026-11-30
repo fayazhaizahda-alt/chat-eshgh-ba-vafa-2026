@@ -990,6 +990,20 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
   line-height:1.2!important;
  }
 }
+
+/* راهنمای خوش‌آمدگویی اتاق عمومی؛ فقط تا رسیدن اولین پیام نمایش داده می‌شود */
+#messages .empty-room-welcome{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ width:min(94%,520px);margin:auto;padding:24px 18px;text-align:center;
+ border:1px solid rgba(255,255,255,.72);border-radius:24px;
+ background:linear-gradient(145deg,rgba(255,245,252,.94),rgba(255,218,239,.88));
+ color:#68134d;box-shadow:0 8px 28px rgba(82,13,65,.18);
+}
+#messages .empty-room-rose{font-size:30px;line-height:1.5;margin-bottom:6px}
+#messages .empty-room-welcome h2{margin:0 0 10px;font:900 clamp(20px,5vw,27px)/1.8 Tahoma,sans-serif;color:#a20c68}
+#messages .empty-room-welcome p{margin:3px 0;font:700 clamp(14px,3.8vw,17px)/2 Tahoma,sans-serif}
+#messages .empty-room-welcome .empty-room-note{font-size:13px;color:#86446f}
+@media(max-width:760px){#messages .empty-room-welcome{padding:20px 13px;width:96%}}
 </style>
 </head>
 <body>
@@ -2614,8 +2628,12 @@ function renderMessages(arr){
  box.innerHTML="";
  const visibleMessages=(arr||[]).filter(m=>m.botAvatarUpdate!==true);
  if(!visibleMessages.length){
-  // خوش‌آمدگویی تمام‌صفحه حذف شد؛ پیام هیله در صورت ارسال، مثل پیام عادی نمایش داده می‌شود.
+  // راهنمای خوش‌آمدگویی فقط در اتاق خالی دیده می‌شود و با رسیدن اولین پیام ناپدید می‌شود.
   box.style.setProperty("display","flex","important");
+  const welcome=document.createElement("div");
+  welcome.className="empty-room-welcome";
+  welcome.innerHTML='<div class="empty-room-rose" aria-hidden="true">🌹 ❤️ 🌹</div><h2>خوش آمدید به چت عشق با وفا</h2><p>برای ورود به گفت‌وگوی عمومی، فقط یک «سلام» بنویسید و دکمه ارسال را بزنید.</p><p class="empty-room-note">با دوستان جدید آشنا شوید و گفت‌وگو را آغاز کنید ❤️</p>';
+  box.append(welcome);
   return;
  }
  box.style.setProperty("display","flex","important");
