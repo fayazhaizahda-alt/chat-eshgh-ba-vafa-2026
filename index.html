@@ -937,7 +937,7 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
 <div class="panel" id="chatPanel">
 
 <h3 id="roomTitle">💬 گفت‌وگوی عمومی</h3>
-<div id="messages"><div class="empty-public-chat"><strong>💬 گفت‌وگوی عمومی عشق با وفا</strong><span>به اتاق عمومی خوش آمدی ❤️<br>پیام‌های دوستان اینجا نمایش داده می‌شود. اولین پیام را بنویس و گفتگو را آغاز کن.</span></div></div>
+<div id="messages" style="display:none"></div>
 
 <div id="chatEmojiPanel" style="display:none;flex-wrap:wrap;gap:5px;padding:6px">
 <button type="button" onclick="addEmoji('❤️')">❤️</button><button type="button" onclick="addEmoji('😍')">😍</button><button type="button" onclick="addEmoji('😘')">😘</button><button type="button" onclick="addEmoji('🌹')">🌹</button><button type="button" onclick="addEmoji('🥰')">🥰</button><button type="button" onclick="addEmoji('😂')">😂</button><button type="button" onclick="addEmoji('😭')">😭</button><button type="button" onclick="addEmoji('💔')">💔</button><button type="button" onclick="addEmoji('💕')">💕</button><button type="button" onclick="addEmoji('🌸')">🌸</button><button type="button" onclick="addEmoji('👍')">👍</button><button type="button" onclick="addEmoji('🙏')">🙏</button>
@@ -2401,15 +2401,11 @@ function renderMessages(arr){
  const box=$("messages");
  box.innerHTML="";
  if(!arr.length){
-  const empty=document.createElement("div");
-  empty.className="empty-public-chat";
-  const heading=document.createElement("strong");
-  heading.textContent="💬 گفت‌وگوی عمومی عشق با وفا";
-  const note=document.createElement("span");
-  note.textContent="هنوز پیامی در اتاق عمومی نیست؛ اولین پیام را بنویس و گفتگو را آغاز کن ❤️";
-  empty.append(heading,note);
-  box.append(empty);
+  // وقتی هیچ پیام واقعی وجود ندارد، کل ناحیه خالی پیام‌ها و پس‌زمینه‌اش حذف شود.
+  box.style.setProperty("display","none","important");
+  return;
  }
+ box.style.setProperty("display","flex","important");
  displayMessages.forEach(m=>{
   if(m.botAvatarUpdate===true)return;
   if(m.presenceEvent){const notice=document.createElement("div");notice.className="presence-system-notice";notice.textContent=m.text;notice.style.cssText="display:block;width:max-content;max-width:90%;margin:12px auto;padding:7px 15px;border-radius:18px;background:rgba(255,255,255,.72);color:#66516e;text-align:center;font:13px Tahoma,sans-serif;box-shadow:0 1px 5px #0001";box.setAttribute("aria-live","polite");box.append(notice);return;}
