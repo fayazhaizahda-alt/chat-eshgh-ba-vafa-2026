@@ -1955,7 +1955,11 @@ function renderUsers(){
   }else{
    flag.replaceWith(Object.assign(document.createElement("span"),{className:"user-country-flag",textContent:"🌐",title:flag.title}));
   }
-  if(u.bot)flag.style.display="none";
+  if(u.bot){
+   const botFlag=list.querySelectorAll(".user-country-flag");
+   const lastFlag=botFlag[botFlag.length-1];
+   if(lastFlag)lastFlag.style.display="none";
+  }
   if(isOwner){
    const crown=document.createElement("span");
    crown.className="owner-crown";
