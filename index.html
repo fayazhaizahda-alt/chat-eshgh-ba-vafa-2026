@@ -1056,7 +1056,7 @@ import {
 import {
  getFirestore,collection,doc,setDoc,updateDoc,
  addDoc,query,where,onSnapshot,serverTimestamp,
- getDoc,deleteDoc,getDocs,writeBatch
+ getDoc,deleteDoc,getDocs,writeBatch,orderBy,limit
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig={
@@ -1615,7 +1615,6 @@ async function loadInitialProfilePhotos(){
  }
  if(!me||me.uid!==uid)return;
  renderUsers();
- if(Array.isArray(window.__loveLastMessages))renderMessages(window.__loveLastMessages);
 }
 
 let presenceStates=new Map();
@@ -1655,7 +1654,7 @@ function announceMyJoin(){
 function startUsers(){
  if(usersUnsub)usersUnsub();
  if(presenceUiTimer)clearInterval(presenceUiTimer);
- presenceUiTimer=setInterval(()=>{if(me){checkPresenceTransitions();renderUsers();}},1000);
+ presenceUiTimer=setInterval(()=>{if(me){checkPresenceTransitions();renderUsers();}},5000);
  // فهرست را فوراً و پس از آماده‌شدن چیدمان صفحه نمایش بده.
  refreshUserSidebar();
  usersUnsub=onSnapshot(collection(db,"users"),snap=>{
@@ -2260,7 +2259,7 @@ function startBotModeration(){
  if(me.uid!==OWNER_UID)return;
  if(moderationUnsub)moderationUnsub();
  loadModerationTerms();
- const publicQuery=query(collection(db,"messages"),where("type","==","public"));
+ const publicQuery=query(collection(db,"messages"),where("type","==","public"),orderBy("createdAt","desc"),limit(100));
  let botListenerReady=false;
  moderationUnsub=onSnapshot(publicQuery,async snapshot=>{
   if(!botListenerReady){
@@ -2343,11 +2342,11 @@ function listenMessages(){
   stopMessages();
   const thisListener=messageListenerVersion;
   // محتوای اتاق را با متن موقت خالی نکن؛ اولین snapshot پیام‌های قبلی را می‌آورد.
-  const q=query(collection(db,"messages"),where("type","==","public"));
+  const q=query(collection(db,"messages"),where("type","==","public"),orderBy("createdAt","desc"),limit(100));
   messagesUnsub=onSnapshot(q,snap=>{
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
-   arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
+   arr.reverse();
    // اولین snapshot خالی از حافظه موقت را به‌عنوان اتاق خالی نمایش نده؛ منتظر پاسخ سرور بمان.
    if(snap.metadata?.fromCache && arr.length===0)return;
    renderMessages(arr.slice(-100));
@@ -2509,20 +2508,9 @@ window.sendMessage=async function(){
   input.value="";
   window.cancelReply();
   // پاسخ‌های سفارشی مالک و پاسخ پیش‌فرض سلام
+  if(status)status.textContent="پیام ارسال شد ❤️";
   const botReply=getBotReply(textValue);
-  if(botReply)await sendBotMessage(botReply);
-  if(status)status.textContent="پیام ثبت شد؛ در حال تازه‌سازی اتاق عمومی...";
-  // دریافت مستقیم پیام‌ها برای اطمینان از نمایش فوری در صورت تأخیر شنونده زنده
-  try{
-   const q=query(collection(db,"messages"),where("type","==","public"));
-   const snap=await getDocs(q);
-   const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
-   arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
-   renderMessages(arr.slice(-100));
-   if(status)status.textContent="پیام ارسال و در اتاق عمومی بارگذاری شد ❤️";
-  }catch(readError){
-   if(status)status.textContent="پیام ثبت شد، اما خواندن پیام‌ها مشکل دارد: "+(readError.message||readError);
-  }
+  if(botReply)sendBotMessage(botReply).catch(e=>console.warn("Bot reply failed:",e));
  }catch(e){
   if(status)status.textContent="ارسال انجام نشد: "+(e.message||e);
   alert("پیام ارسال نشد: "+(e.message||e));
