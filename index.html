@@ -1450,8 +1450,8 @@ async function usernameEmail(name){
 async function detectCountry(){
  // دو سرویس مستقل را هم‌زمان بررسی کن تا پاسخ اشتباه سرویس اول بی‌چون‌وچرا پذیرفته نشود.
  const providers=[
-  async()=>{const r=await fetch("https://ipapi.co/json/");if(!r.ok)throw new Error("ipapi");const d=await r.json();if(!d.country_code)throw new Error("no country");return {countryCode:String(d.country_code).toUpperCase(),countryName:d.country_name||"",source:"ipapi"};},
-  async()=>{const r=await fetch("https://ipwho.is/");if(!r.ok)throw new Error("ipwho");const d=await r.json();if(d.success===false||!d.country_code)throw new Error("no country");return {countryCode:String(d.country_code).toUpperCase(),countryName:d.country||"",source:"ipwho"};}
+  async()=>{const r=await fetch("https://ipapi.co/json/",{cache:"no-store"});if(!r.ok)throw new Error("ipapi");const d=await r.json();if(!d.country_code)throw new Error("no country");return {countryCode:String(d.country_code).toUpperCase(),countryName:d.country_name||"",source:"ipapi"};},
+  async()=>{const r=await fetch("https://ipwho.is/",{cache:"no-store"});if(!r.ok)throw new Error("ipwho");const d=await r.json();if(d.success===false||!d.country_code)throw new Error("no country");return {countryCode:String(d.country_code).toUpperCase(),countryName:d.country||"",source:"ipwho"};}
  ];
  const results=await Promise.allSettled(providers.map(fn=>fn()));
  const valid=results.filter(x=>x.status==="fulfilled"&&/^[A-Z]{2}$/.test(x.value.countryCode)).map(x=>x.value);
