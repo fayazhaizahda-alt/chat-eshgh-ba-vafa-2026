@@ -2347,7 +2347,17 @@ function listenMessages(){
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
    arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
-   renderMessages(arr.slice(-100));
+   try{
+    renderMessages(arr.slice(-100));
+    const status=$("messageSendStatus");
+    if(status && arr.length)status.textContent="";
+   }catch(renderError){
+    const box=$("messages");
+    box.innerHTML="";
+    box.textContent="خطا در نمایش پیام‌ها: "+(renderError?.message||renderError);
+    box.style.color="#fff";box.style.fontSize="14px";box.style.padding="18px";
+    console.error("Public messages render failed:",renderError);
+   }
    $("chat").style.visibility="visible";
   },e=>{
    if(thisListener!==messageListenerVersion)return;
@@ -2363,7 +2373,17 @@ function listenMessages(){
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
    arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
-   renderMessages(arr.slice(-100));
+   try{
+    renderMessages(arr.slice(-100));
+    const status=$("messageSendStatus");
+    if(status && arr.length)status.textContent="";
+   }catch(renderError){
+    const box=$("messages");
+    box.innerHTML="";
+    box.textContent="خطا در نمایش پیام‌ها: "+(renderError?.message||renderError);
+    box.style.color="#fff";box.style.fontSize="14px";box.style.padding="18px";
+    console.error("Initial public messages render failed:",renderError);
+   }
    $("chat").style.visibility="visible";
   }).catch(e=>{
    if(thisListener!==messageListenerVersion)return;
