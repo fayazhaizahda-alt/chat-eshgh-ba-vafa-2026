@@ -1211,13 +1211,14 @@ async function restoreSavedSession(user){
   // شنونده کاربران را پس از نمایش کامل اتاق آغاز کن تا اولین رندر پروفایل‌ها مخفی نماند.
   startUsers();
  announceMyJoin();
-  setTimeout(()=>{if(me)openPublic();},900);
   startBotModeration();
+  // پیام خوش‌آمدگویی در پس‌زمینه ارسال می‌شود و ورود را متوقف نمی‌کند.
   try{
    const welcomeKey="loveChatWelcome_"+user.uid;
    if(!sessionStorage.getItem(welcomeKey)){
-    await sendBotMessage("خوش آمدی دوباره "+myDisplayName+" عزیز! ❤️ به چت عشق با وفا خوش آمدی.");
-    sessionStorage.setItem(welcomeKey,"1");
+    sendBotMessage("خوش آمدی دوباره "+myDisplayName+" عزیز! ❤️ به چت عشق با وفا خوش آمدی.")
+     .then(()=>sessionStorage.setItem(welcomeKey,"1"))
+     .catch(e=>console.error("Welcome message failed:",e));
    }
   }catch(e){console.error("Welcome message failed:",e);}
   if(heartbeat)clearInterval(heartbeat);
@@ -1541,11 +1542,9 @@ window.enterChat=async function(){
   startUsers();
  announceMyJoin();
   startBotModeration();
-  await sendBotMessage("سلام "+myDisplayName+" عزیز! به چت عشق با وفا خوش آمدی ❤️");
-  // پس از پیام خوش‌آمدگویی، مقصد چت را روی عمومی تثبیت می‌کنیم.
-
-  openPublic();
-  setTimeout(()=>{if(me)openPublic();},900);
+  // پیام خوش‌آمدگویی جداگانه ارسال می‌شود و ورود به چت را معطل نمی‌کند.
+  sendBotMessage("سلام "+myDisplayName+" عزیز! به چت عشق با وفا خوش آمدی ❤️")
+   .catch(e=>console.error("Welcome message failed:",e));
 
   if(heartbeat)clearInterval(heartbeat);
   heartbeat=setInterval(async()=>{
@@ -2323,13 +2322,6 @@ window.openPublic=function(){
   requestAnimationFrame(()=>{if(me && $("chat").style.display==="block")applySavedChatBackground();});
   setTimeout(()=>{if(me && $("chat").style.display==="block")applySavedChatBackground();},700);
  }
- // مقصد عمومی را پس از بارگذاری اولیه نیز تثبیت کن.
- setTimeout(()=>{
-  if(me && $("chat").style.display!=="none"){
-   $("roomTitle").textContent="💬 گفت‌وگوی عمومی";
-   listenMessages("public");
-  }
- },500);
  // تازه‌سازی نهایی پس از کامل‌شدن نمایش صفحه در ورود تازه؛ عکس ذخیره‌شده و وضعیت حضور را اعمال کن.
  [1200,2200].forEach(delay=>setTimeout(()=>{
   if(me && $("chat").style.display!=="none"){
@@ -2340,16 +2332,8 @@ window.openPublic=function(){
 function listenMessages(){
   stopMessages();
   const thisListener=messageListenerVersion;
-  $("messages").innerHTML="در حال دریافت پیام‌ها...";
+  // محتوای اتاق را با متن موقت خالی نکن؛ اولین snapshot پیام‌های قبلی را می‌آورد.
   const q=query(collection(db,"messages"),where("type","==","public"));
-  getDocs(q).then(initialSnap=>{
-   if(thisListener!==messageListenerVersion)return;
-   const arr=initialSnap.docs.map(d=>({id:d.id,...d.data()}));
-   arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
-   renderMessages(arr.slice(-100));
-  }).catch(error=>{
-   if(thisListener===messageListenerVersion)$("messages").textContent="دریافت پیام‌ها ممکن نشد: "+error.message;
-  });
   messagesUnsub=onSnapshot(q,snap=>{
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
