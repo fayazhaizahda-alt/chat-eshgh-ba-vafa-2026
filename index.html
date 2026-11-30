@@ -2310,9 +2310,9 @@ function stopMessages(){
 }
 
 window.openPublic=function(){
- // اتاق را تا رسیدن اولین تصویر واقعی پیام‌ها پنهان نگه دار؛ صفحه خالی به کاربر نشان داده نشود.
+ // اتاق عمومی فوراً باز شود؛ منتظر snapshot فایربیس نمی‌مانیم تا صفحه سفید/پنهان نماند.
  $("chat").style.display="block";
- $("chat").style.visibility="hidden";
+ $("chat").style.visibility="visible";
  $("login").style.display="none";
 
  const sidebar=$("profileSidebar");
