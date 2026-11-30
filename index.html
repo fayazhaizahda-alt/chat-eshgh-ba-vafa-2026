@@ -2259,7 +2259,7 @@ function startBotModeration(){
  if(me.uid!==OWNER_UID)return;
  if(moderationUnsub)moderationUnsub();
  loadModerationTerms();
- const publicQuery=query(collection(db,"messages"),where("type","==","public"),orderBy("createdAt","desc"),limit(100));
+ const publicQuery=query(collection(db,"messages"),where("type","==","public"));
  let botListenerReady=false;
  moderationUnsub=onSnapshot(publicQuery,async snapshot=>{
   if(!botListenerReady){
@@ -2342,11 +2342,11 @@ function listenMessages(){
   stopMessages();
   const thisListener=messageListenerVersion;
   // محتوای اتاق را با متن موقت خالی نکن؛ اولین snapshot پیام‌های قبلی را می‌آورد.
-  const q=query(collection(db,"messages"),where("type","==","public"),orderBy("createdAt","desc"),limit(100));
+  const q=query(collection(db,"messages"),where("type","==","public"));
   messagesUnsub=onSnapshot(q,snap=>{
    if(thisListener!==messageListenerVersion)return;
    const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
-   arr.reverse();
+   arr.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0));
    // اولین snapshot خالی از حافظه موقت را به‌عنوان اتاق خالی نمایش نده؛ منتظر پاسخ سرور بمان.
    if(snap.metadata?.fromCache && arr.length===0)return;
    renderMessages(arr.slice(-100));
