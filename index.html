@@ -1193,6 +1193,8 @@ let myName="";let myDisplayName="";
 let myPhoto="";
 let myCountryCode="";let myCountryName="";
 let countryLookupInProgress=false;
+let lastCountryLookupAt=0;
+let countryRefreshTimer=null;
 let usersUnsub=null;
 let presenceUiTimer=null;
 let messagesUnsub=null;
@@ -1369,12 +1371,16 @@ document.addEventListener("visibilitychange",()=>{
  if(!me)return;
  const stamp=document.visibilityState==="hidden"?0:Date.now();
  updateDoc(doc(db,"users",me.uid),{lastSeen:stamp}).catch(()=>{});
+ if(document.visibilityState==="visible")ensureMyCountry(true);
 });
 window.addEventListener("pagehide",()=>{
  if(me)updateDoc(doc(db,"users",me.uid),{lastSeen:0}).catch(()=>{});
 });
 window.addEventListener("pageshow",()=>{
- if(me)updateDoc(doc(db,"users",me.uid),{lastSeen:Date.now()}).catch(()=>{});
+ if(me){
+  updateDoc(doc(db,"users",me.uid),{lastSeen:Date.now()}).catch(()=>{});
+  ensureMyCountry(true);
+ }
 });
 
 let backgroundPrefetchStarted=false;
@@ -1784,6 +1790,9 @@ function announceMyJoin(){
 function startUsers(){
  if(usersUnsub)usersUnsub();
  if(presenceUiTimer)clearInterval(presenceUiTimer);
+ if(countryRefreshTimer)clearInterval(countryRefreshTimer);
+ ensureMyCountry(true);
+ countryRefreshTimer=setInterval(()=>{if(me)ensureMyCountry(true);},60000);
  presenceUiTimer=setInterval(()=>{if(me){checkPresenceTransitions();renderUsers();}},5000);
  // فهرست را فوراً و پس از آماده‌شدن چیدمان صفحه نمایش بده.
  refreshUserSidebar();
@@ -1870,16 +1879,34 @@ window.showUserPhotoZoom=function(photo,name){
  document.body.append(overlay);
 };
 
-function ensureMyCountry(){
- if(!me||myCountryCode||countryLookupInProgress)return;
+async function ensureMyCountry(force=false){
+ if(!me||countryLookupInProgress)return;
+ // کشور IP فعلی را در شروع و سپس هر ۶۰ ثانیه دوباره بررسی کن؛ تغییر VPN هم به‌روز می‌شود.
+ if(!force && Date.now()-lastCountryLookupAt<60000)return;
  countryLookupInProgress=true;
- detectCountry().then(async result=>{
-  if(!result.countryCode)return;
-  myCountryCode=String(result.countryCode).toUpperCase();
-  myCountryName=result.countryName||"";
-  try{await setDoc(doc(db,"users",me.uid),{countryCode:myCountryCode,countryName:myCountryName},{merge:true});}catch(e){console.warn("Could not save detected country:",e);}
-  renderUsers();
- }).catch(e=>console.warn("Country detection failed:",e)).finally(()=>{countryLookupInProgress=false;});
+ lastCountryLookupAt=Date.now();
+ const uid=me.uid;
+ try{
+  const result=await detectCountry();
+  if(!result.countryCode||!me||me.uid!==uid)return;
+  const nextCode=String(result.countryCode).toUpperCase();
+  const nextName=result.countryName||"";
+  if(nextCode!==myCountryCode||nextName!==myCountryName){
+   myCountryCode=nextCode;
+   myCountryName=nextName;
+   try{
+    await setDoc(doc(db,"users",uid),{
+     countryCode:nextCode,countryName:nextName,countryCheckedAt:Date.now()
+    },{merge:true});
+   }catch(e){console.warn("Could not save updated IP country:",e);}
+   renderUsers();
+  }
+ }catch(e){
+  // خطای موقت سرویس نباید کشور قبلی را پاک کند.
+  console.warn("Country refresh failed; keeping last known country:",e);
+ }finally{
+  countryLookupInProgress=false;
+ }
 }
 function renderUsers(){
  ensureMyCountry();
