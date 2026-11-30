@@ -1243,7 +1243,13 @@ window.addEventListener("pageshow",()=>{
  if(me)updateDoc(doc(db,"users",me.uid),{lastSeen:Date.now()}).catch(()=>{});
 });
 
+let backgroundPrefetchStarted=false;
 onAuthStateChanged(auth,user=>{
+ // Fetch and cache the shared background while the user is still on the entry screen.
+ if(user&&!backgroundPrefetchStarted){
+  backgroundPrefetchStarted=true;
+  applySavedChatBackground();
+ }
  if(user && !user.isAnonymous){
   $("guestNameModal").style.display="none";
  }
@@ -2542,6 +2548,19 @@ async function saveChatBackground(data){try{const localDb=await openChatBackgrou
 }
 async function readChatBackground(){try{const snap=await getDoc(doc(db,"settings","chatBackground"));if(snap.exists()&&snap.data().imageData)return snap.data().imageData;}catch(e){console.warn("Shared background read failed",e);}try{const localDb=await openChatBackgroundDB();const data=await new Promise((resolve,reject)=>{const req=localDb.transaction("settings","readonly").objectStore("settings").get("customBackground");req.onsuccess=()=>resolve(req.result||"");req.onerror=()=>reject(req.error);});localDb.close();if(data)return data;}catch(e){}try{return localStorage.getItem("loveChatCustomBackground")||"";}catch(e){return "";}}
 window.uploadChatBackground=async function(ev){if(me?.uid!==OWNER_UID){alert("فقط مدیر اصلی اجازه تغییر پس‌زمینه را دارد.");if(ev.target)ev.target.value="";return;}const f=ev.target.files?.[0];if(!f)return;if(!f.type.startsWith("image/")||f.size>12*1024*1024){alert("یک عکس کمتر از ۱۲ مگابایت انتخاب کن.");ev.target.value="";return;}try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>{const im=new Image();im.onerror=reject;im.onload=()=>{const scale=Math.min(1,1000/im.width,1000/im.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext("2d").drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL("image/jpeg",.48));};im.src=reader.result;};reader.readAsDataURL(f);});if(data.length>850000)throw new Error("image-too-large");await saveChatBackground(data);try{localStorage.removeItem("loveChatBackground");}catch(e){}setVisibleChatBackground(data);$("chatSettingsStatus").textContent="پس‌زمینه برای همه کاربران ذخیره شد.";}catch(e){$("chatSettingsStatus").textContent=e.message==="image-too-large"?"حجم عکس پس از فشرده‌سازی هنوز زیاد است؛ عکس کوچک‌تری انتخاب کن.":"ذخیره ابری انجام نشد؛ تنظیمات دسترسی Firebase را بررسی کن.";console.error("Shared chat background save failed",e);}finally{if(ev.target)ev.target.value="";}};
+async function cacheSharedChatBackground(data){
+ try{
+  const localDb=await openChatBackgroundDB();
+  await new Promise((resolve,reject)=>{
+   const tx=localDb.transaction("settings","readwrite");
+   tx.objectStore("settings").put(data,"sharedBackground");
+   if(data?.imageData)tx.objectStore("settings").put(data.imageData,"customBackground");
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error);
+  });
+  localDb.close();
+ }catch(e){console.warn("Shared background cache write failed",e);}
+}
 async function applySavedChatBackground(){
  const applyData=data=>{
   if(data?.imageData){setVisibleChatBackground(data.imageData);return true;}
@@ -2552,35 +2571,51 @@ async function applySavedChatBackground(){
   }
   return false;
  };
- // Show a locally cached copy immediately, then always refresh from the shared cloud setting.
+ // Apply the last shared background saved on this device before waiting for Firebase.
  try{
   const localDb=await openChatBackgroundDB();
-  const localData=await new Promise((resolve,reject)=>{
-   const req=localDb.transaction("settings","readonly").objectStore("settings").get("customBackground");
-   req.onsuccess=()=>resolve(req.result||"");
+  const cached=await new Promise((resolve,reject)=>{
+   const req=localDb.transaction("settings","readonly").objectStore("settings").get("sharedBackground");
+   req.onsuccess=()=>resolve(req.result||null);
    req.onerror=()=>reject(req.error);
   });
-  localDb.close();
-  if(localData)setVisibleChatBackground(localData);
+  if(cached)applyData(cached);
   else{
-   const localPreset=localStorage.getItem("loveChatBackground");
-   if(chatBackgrounds[localPreset])applyData({preset:localPreset});
+   const localData=await new Promise((resolve,reject)=>{
+    const req=localDb.transaction("settings","readonly").objectStore("settings").get("customBackground");
+    req.onsuccess=()=>resolve(req.result||"");
+    req.onerror=()=>reject(req.error);
+   });
+   if(localData)setVisibleChatBackground(localData);
+   else{
+    try{const localPreset=localStorage.getItem("loveChatBackground");if(chatBackgrounds[localPreset])applyData({preset:localPreset});}catch(e){}
+   }
   }
+  localDb.close();
  }catch(e){console.warn("Local background cache read failed",e);}
+ // Refresh from the shared setting and save it locally for instant display next time.
  try{
   const snap=await getDoc(doc(db,"settings","chatBackground"));
-  if(snap.exists())applyData(snap.data());
-  else{
+  if(snap.exists()){
+   const data=snap.data();
+   applyData(data);
+   await cacheSharedChatBackground(data);
+  }else{
    $("messages").style.setProperty("background-image","linear-gradient(160deg,#211052,#351078 55%,#180b3b)","important");
    $("messages").style.removeProperty("background-size");
+   try{const localDb=await openChatBackgroundDB();const tx=localDb.transaction("settings","readwrite");tx.objectStore("settings").delete("sharedBackground");tx.objectStore("settings").delete("customBackground");tx.oncomplete=()=>localDb.close();}catch(e){}
   }
  }catch(e){console.warn("Cloud background read failed; keeping cached background",e);}
  if(sharedBackgroundUnsub)sharedBackgroundUnsub();
  sharedBackgroundUnsub=onSnapshot(doc(db,"settings","chatBackground"),snap=>{
-  if(snap.exists())applyData(snap.data());
-  else{
+  if(snap.exists()){
+   const data=snap.data();
+   applyData(data);
+   cacheSharedChatBackground(data);
+  }else{
    $("messages").style.setProperty("background-image","linear-gradient(160deg,#211052,#351078 55%,#180b3b)","important");
    $("messages").style.removeProperty("background-size");
+   try{const localDbPromise=openChatBackgroundDB();localDbPromise.then(localDb=>{const tx=localDb.transaction("settings","readwrite");tx.objectStore("settings").delete("sharedBackground");tx.objectStore("settings").delete("customBackground");tx.oncomplete=()=>localDb.close();});}catch(e){}
   }
  },err=>console.warn("Shared background listener failed",err));
 }
