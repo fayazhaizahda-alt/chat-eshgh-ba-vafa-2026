@@ -1864,6 +1864,14 @@ function startUsers(){
    return;
   }
   refreshUserSidebar();
+  // تشخیص موقت: تعداد اسناد دریافتی از Firestore و نام پروفایل‌های قابل نمایش
+  const diagnosticStatus=$("userListStatus");
+  if(diagnosticStatus){
+   const visibleProfiles=allUsers.filter(u=>u.uid!==me?.uid&&u.uid!=="CHAT_BOT"&&u.banned!==true);
+   const profileNames=visibleProfiles.map(u=>String(u.displayName||u.name||u.username||"بدون نام")).slice(0,8).join("، ");
+   diagnosticStatus.textContent="گزارش فهرست: "+allUsers.length+" پروفایل از فایربیس دریافت شد؛ "+visibleProfiles.length+" کاربر دیگر قابل نمایش است."+(profileNames?" نام‌ها: "+profileNames:"");
+   diagnosticStatus.style.display="block";
+  }
   if(Array.isArray(window.__loveLastMessages))renderMessages(window.__loveLastMessages);
   renderAdminPanel();
  },async e=>{
