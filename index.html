@@ -1017,7 +1017,7 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
 <button class="mode active" id="loginMode" onclick="setMode('login')">ورود</button>
 <button class="mode" id="registerMode" onclick="setMode('register')">ثبت‌نام</button>
 
-<input id="username" placeholder="نام کاربری">
+<input id="username" placeholder="نام کاربری انگلیسی (۳ تا ۲۰ حرف)" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" title="فقط حروف انگلیسی، عدد و زیرخط مجاز است">
 <input id="password" type="password" placeholder="رمز عبور">
 
 <div id="photoArea" style="display:none">
@@ -1635,7 +1635,11 @@ window.enterChat=async function(){
  const name=$("username").value.trim();
  const password=$("password").value;
 
- if(name.length<2||name.length>25){
+ if(mode==="register" && !/^[A-Za-z0-9_]{3,20}$/.test(name)){
+  $("error").textContent="برای ثبت‌نام فقط حروف انگلیسی، عدد و زیرخط (_) مجاز است؛ نام باید ۳ تا ۲۰ نویسه باشد.";
+  return;
+ }
+ if(mode!=="register" && (name.length<2||name.length>25)){
   $("error").textContent="نام کاربری باید بین ۲ تا ۲۵ حرف باشد";
   return;
  }
