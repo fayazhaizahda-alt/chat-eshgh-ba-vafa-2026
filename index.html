@@ -1142,6 +1142,7 @@ html body:has(#chat) #layout #profileSidebar #userList .owner-crown{
 <button type="button" onclick="openMainMenu();closeProfile()">👥 مدیریت کاربران</button>
 <button type="button" onclick="openRulesModal()">📜 قوانین و مقررات</button>
 <button type="button" onclick="openSettings()">⚙️ تنظیمات و مدیریت هیله</button>
+<button type="button" onclick="deleteMyAccount()" style="width:100%;margin-top:12px;background:linear-gradient(100deg,#c62855,#8e163b);border:1px solid #ff9ab5">🗑️ حذف حساب کاربری</button>
 
 </div>
 <div id="otherProfileControls" style="display:none;margin:12px 0;padding:12px;border:1px solid #9b65c6;border-radius:14px;background:#241044">
@@ -1172,7 +1173,7 @@ import {initializeApp}
 from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 
 import {
- getAuth,createUserWithEmailAndPassword,linkWithCredential,
+ getAuth,createUserWithEmailAndPassword,linkWithCredential,deleteUser,
  signInWithEmailAndPassword,signInAnonymously,signOut,onAuthStateChanged,
  EmailAuthProvider,reauthenticateWithCredential,updateEmail,updatePassword,
  setPersistence,browserLocalPersistence
@@ -2985,6 +2986,35 @@ async function removeMessage(messageId){
 window.addEmoji=function(emoji){
  $("message").value+=emoji;
  $("message").focus();
+};
+
+window.deleteMyAccount=async function(){
+ if(!me){alert("ابتدا وارد حساب خود شوید.");return;}
+ if(me.uid===OWNER_UID){alert("حساب مالک اصلی از داخل چت قابل حذف نیست.");return;}
+ const confirmed=confirm("آیا مطمئن هستید حساب کاربری شما برای همیشه حذف شود؟\n\nپروفایل و حساب ورود حذف می‌شود؛ پیام‌های قبلی شما در اتاق باقی می‌مانند.");
+ if(!confirmed)return;
+ let credential=null;
+ try{
+  if(!me.isAnonymous){
+   const password=prompt("برای تأیید هویت، رمز عبور فعلی خود را وارد کنید:");
+   if(password===null)return;
+   if(!password){alert("رمز عبور وارد نشده است.");return;}
+   credential=EmailAuthProvider.credential(me.email,password);
+   await reauthenticateWithCredential(me,credential);
+  }
+  const account=me;
+  await deleteDoc(doc(db,"users",account.uid));
+  await deleteUser(account);
+  alert("حساب کاربری و پروفایل شما حذف شد.");
+  await exitChat();
+ }catch(e){
+  console.error("Account deletion failed:",e);
+  let message=e?.message||"خطای نامشخص";
+  if(e?.code==="auth/wrong-password"||e?.code==="auth/invalid-credential")message="رمز عبور درست نیست.";
+  else if(e?.code==="auth/requires-recent-login")message="برای امنیت، خارج شوید و دوباره وارد شوید؛ سپس حذف حساب را انجام دهید.";
+  else if(e?.code==="permission-denied"||e?.code==="firestore/permission-denied")message="اجازه حذف پروفایل در قوانین Firestore داده نشده است. حساب حذف نشد.";
+  alert("حذف حساب انجام نشد: "+message);
+ }
 };
 
 window.exitChat=async function(){
