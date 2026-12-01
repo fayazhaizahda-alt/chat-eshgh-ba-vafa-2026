@@ -1694,6 +1694,7 @@ window.enterChat=async function(){
   myCountryName=country.countryName||profileData.countryName||"";
 
   await setDoc(doc(db,"users",me.uid),{
+   ...(!profileSnap.exists()?{role:"user"}:{}),
    name:myName,
    displayName:myDisplayName,
    usernameKey:identity.key,
