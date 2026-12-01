@@ -1282,7 +1282,7 @@ async function activateGuestChat(){
   },{merge:true});
   startUsers();
   const status=$("userListStatus");
-  if(status){status.textContent="";status.style.display="none";}
+  if(status && !status.textContent.startsWith("گزارش فهرست:") && !status.textContent.startsWith("بارگذاری کاربران دیگر ناموفق بود:")){status.textContent="";status.style.display="none";}
  }catch(profileError){
   console.error("Guest profile save failed:",profileError);
   startUsers();
