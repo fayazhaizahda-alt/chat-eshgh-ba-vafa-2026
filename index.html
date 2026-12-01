@@ -2049,6 +2049,8 @@ function renderUsers(){
   btn.onclick=()=>window.showProfile(u);
   list.append(btn);
  });
+ // Keep the status element inside the list after rebuilding its contents, so load errors remain visible.
+ if(status && status.parentElement!==list)list.append(status);
  if(!me&&profiles.length===1)list.textContent="ابتدا وارد چت شوید";
 }
 // پس از ورود، نمایش فهرست کاربران را بعد از تکمیل چیدمان صفحه نیز تازه‌سازی کن.
